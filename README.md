@@ -1,4 +1,4 @@
-# 🌟 SecondLife Marketplace
+# 🌟 EcoFinds
 
 <div align="center">
 
