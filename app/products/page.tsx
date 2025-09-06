@@ -162,12 +162,16 @@ export default function ProductsPage() {
   if (!user) return null
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50/50 via-white to-blue-50/50">
       <Navbar />
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Discover Sustainable Finds</h1>
-          <p className="text-muted-foreground">Browse unique second-hand items from our eco-conscious community</p>
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-3">
+            Discover Sustainable Finds 🌱
+          </h1>
+          <p className="text-gray-600 text-lg max-w-2xl mx-auto">
+            Browse unique second-hand items from our eco-conscious community
+          </p>
         </div>
 
         {/* Mobile Search Bar */}
@@ -176,7 +180,7 @@ export default function ProductsPage() {
         </div>
 
         {/* Filters */}
-        <div className="mb-6">
+        <div className="mb-8">
           <ProductFilters
             selectedCategory={selectedCategory}
             onCategoryChange={handleCategoryChange}
@@ -187,17 +191,19 @@ export default function ProductsPage() {
         {/* Results Summary */}
         <div className="mb-6">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              {productsLoading ? (
-                "Loading products..."
-              ) : (
-                <>
-                  Showing {products.length} product{products.length !== 1 ? "s" : ""}
-                  {searchQuery && ` for "${searchQuery}"`}
-                  {selectedCategory && selectedCategory !== "all" && ` in ${selectedCategory}`}
-                </>
-              )}
-            </p>
+            <div className="bg-white/70 backdrop-blur-sm rounded-lg px-4 py-2 shadow-sm">
+              <p className="text-sm text-gray-600 font-medium">
+                {productsLoading ? (
+                  "Loading products..."
+                ) : (
+                  <>
+                    Showing <span className="text-blue-600 font-bold">{products.length}</span> product{products.length !== 1 ? "s" : ""}
+                    {searchQuery && <span> for "<span className="text-emerald-600 font-semibold">{searchQuery}</span>"</span>}
+                    {selectedCategory && selectedCategory !== "all" && <span> in <span className="text-purple-600 font-semibold">{selectedCategory}</span></span>}
+                  </>
+                )}
+              </p>
+            </div>
             <div className="flex gap-2">
               {!productsLoading && products.length === 0 && (
                 <Button variant="secondary" size="sm" onClick={handleCreateTestProducts}>

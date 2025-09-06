@@ -5,13 +5,13 @@ import { getStorage } from "firebase/storage"
 import { getAnalytics } from "firebase/analytics"
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyCsALE-rP1EA1m4N-UDeCP7BlILI9U4Fnk",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "odooxnmit-round1.firebaseapp.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "odooxnmit-round1",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "odooxnmit-round1.firebasestorage.app",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "361814530248",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:361814530248:web:5c479b4e2dcd4838feedfd",
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "G-P0NNDJRGCW"
+  apiKey: "AIzaSyCV-OVR8TYCk5zi4vG1mh-P19KAHMhmSSY",
+  authDomain: "odooxnmit-round1-fc573.firebaseapp.com",
+  projectId: "odooxnmit-round1-fc573",
+  storageBucket: "odooxnmit-round1-fc573.appspot.com",
+  messagingSenderId: "187759086083",
+  appId: "1:187759086083:web:1c09678ea66a165e771c36",
+  measurementId: "G-V0BWTZXMLK"
 }
 
 // Initialize Firebase

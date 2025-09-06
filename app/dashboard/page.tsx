@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
 import { Navbar } from "@/components/layout/navbar"
 import { DashboardStats } from "@/components/dashboard/dashboard-stats"
+import { CreateTestProductsButton } from "@/components/debug/create-test-products"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus, Package, TrendingUp, Search } from "lucide-react"
@@ -73,14 +74,14 @@ export default function DashboardPage() {
   if (!user) return null
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50/50 via-white to-emerald-50/50">
       <Navbar />
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">
-            Welcome back, {userProfile?.username || user?.email || "User"}!
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent mb-3">
+            Welcome back, {userProfile?.username || user?.email || "User"}! 👋
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-gray-600 text-lg max-w-2xl mx-auto">
             Here's what's happening with your sustainable marketplace activity
           </p>
         </div>
@@ -91,32 +92,52 @@ export default function DashboardPage() {
         />
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mt-8">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Plus className="h-5 w-5 mr-2" />
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-blue-50 to-blue-100/50">
+            <CardHeader className="pb-4">
+              <CardTitle className="flex items-center text-blue-700">
+                <div className="p-2 bg-blue-600 rounded-lg mr-3">
+                  <Plus className="h-5 w-5 text-white" />
+                </div>
                 Quick Actions
               </CardTitle>
-              <CardDescription>Get started with common tasks</CardDescription>
+              <CardDescription className="text-blue-600">Get started with common tasks</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button className="w-full" onClick={() => router.push("/products/new")}>
+              <Button 
+                className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg hover:shadow-xl transition-all duration-300" 
+                onClick={() => router.push("/products/new")}
+              >
+                <Plus className="h-4 w-4 mr-2" />
                 List New Item
               </Button>
-              <Button variant="outline" className="w-full bg-transparent" onClick={() => router.push("/products")}>
+              <Button 
+                variant="outline" 
+                className="w-full border-blue-200 text-blue-700 hover:bg-blue-50 transition-all duration-300" 
+                onClick={() => router.push("/products")}
+              >
                 <Search className="h-4 w-4 mr-2" />
                 Browse Products
               </Button>
-              <Button variant="outline" className="w-full bg-transparent" onClick={() => router.push("/profile")}>
+              <Button 
+                variant="outline" 
+                className="w-full border-blue-200 text-blue-700 hover:bg-blue-50 transition-all duration-300" 
+                onClick={() => router.push("/profile")}
+              >
                 Edit Profile
               </Button>
+              <div className="pt-4 border-t border-blue-200">
+                <p className="text-sm text-blue-600 mb-2 font-semibold">Development Tools:</p>
+                <CreateTestProductsButton />
+              </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Package className="h-5 w-5 mr-2" />
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-emerald-50 to-emerald-100/50">
+            <CardHeader className="pb-4">
+              <CardTitle className="flex items-center text-emerald-700">
+                <div className="p-2 bg-emerald-600 rounded-lg mr-3">
+                  <Package className="h-5 w-5 text-white" />
+                </div>
                 Recent Activity
               </CardTitle>
               <CardDescription>Your latest marketplace interactions</CardDescription>

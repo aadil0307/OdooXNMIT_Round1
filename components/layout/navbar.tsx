@@ -6,6 +6,7 @@ import { useFavorites } from "@/contexts/favorites-context"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { ProfileAvatarSVG } from "@/components/ui/profile-avatar-svg"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,13 +38,20 @@ export function Navbar() {
   }
 
   return (
-    <nav className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <div className="flex items-center cursor-pointer" onClick={() => router.push("/dashboard")}>
-            <Leaf className="h-8 w-8 text-primary mr-2" />
-            <span className="text-xl font-bold text-primary">EcoFinds</span>
+          <div 
+            className="flex items-center cursor-pointer group transition-all duration-200 hover:scale-105" 
+            onClick={() => router.push("/dashboard")}
+          >
+            <div className="p-2 rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 shadow-lg">
+              <Leaf className="h-6 w-6 text-white" />
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent ml-3">
+              EcoFinds
+            </span>
           </div>
 
           {/* Search Bar */}
@@ -52,22 +60,39 @@ export function Navbar() {
           </div>
 
           {/* Navigation Icons */}
-          <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="icon" onClick={() => router.push("/products/new")}>
+          <div className="flex items-center space-x-2">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => router.push("/products/new")}
+              className="relative hover:bg-gradient-to-r hover:from-emerald-50 hover:to-blue-50 transition-all duration-200"
+            >
               <Plus className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="icon" className="relative" onClick={() => router.push("/favorites")}>
+            
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="relative hover:bg-gradient-to-r hover:from-pink-50 hover:to-red-50 transition-all duration-200" 
+              onClick={() => router.push("/favorites")}
+            >
               <Heart className="h-5 w-5" />
               {favorites.length > 0 && (
-                <Badge className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 text-xs">
+                <Badge className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 text-xs bg-gradient-to-r from-pink-500 to-red-500 border-0 shadow-lg animate-pulse">
                   {favorites.length > 99 ? "99+" : favorites.length}
                 </Badge>
               )}
             </Button>
-            <Button variant="ghost" size="icon" className="relative" onClick={() => router.push("/cart")}>
+            
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="relative hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 transition-all duration-200" 
+              onClick={() => router.push("/cart")}
+            >
               <ShoppingCart className="h-5 w-5" />
               {cartCount > 0 && (
-                <Badge className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 text-xs">
+                <Badge className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 text-xs bg-gradient-to-r from-blue-500 to-purple-500 border-0 shadow-lg animate-bounce">
                   {cartCount > 99 ? "99+" : cartCount}
                 </Badge>
               )}
@@ -76,34 +101,57 @@ export function Navbar() {
             {/* User Menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={userProfile?.profileImage || "/placeholder.svg"} alt={userProfile?.username} />
-                    <AvatarFallback>{userProfile?.username?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
-                  </Avatar>
+                <Button variant="ghost" className="p-0 h-auto hover:bg-transparent">
+                  <ProfileAvatarSVG 
+                    size={44} 
+                    className="cursor-pointer hover:scale-105 transition-transform duration-200"
+                    showOnlineIndicator={true}
+                  />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end" forceMount>
-                <div className="flex flex-col space-y-1 p-2">
-                  <p className="text-sm font-medium leading-none">{userProfile?.username}</p>
-                  <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+              <DropdownMenuContent className="w-72 p-3 shadow-2xl border-0 bg-white/95 backdrop-blur-lg" align="end" forceMount>
+                <div className="flex items-center space-x-3 p-4 bg-gradient-to-r from-emerald-50 to-blue-50 rounded-xl mb-3">
+                  <ProfileAvatarSVG 
+                    size={48} 
+                    showOnlineIndicator={true}
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-gray-900">{userProfile?.username || "User"}</p>
+                    <p className="text-xs text-gray-600">{user?.email}</p>
+                    <div className="flex items-center mt-1">
+                      <div className="h-2 w-2 bg-green-400 rounded-full mr-1 animate-pulse"></div>
+                      <span className="text-xs text-green-600 font-medium">Online</span>
+                    </div>
+                  </div>
                 </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push("/profile")}>
-                  <User className="mr-2 h-4 w-4" />
+                <DropdownMenuSeparator className="my-2" />
+                <DropdownMenuItem 
+                  onClick={() => router.push("/profile")}
+                  className="cursor-pointer rounded-md hover:bg-gradient-to-r hover:from-emerald-50 hover:to-blue-50 transition-all duration-200"
+                >
+                  <User className="mr-3 h-4 w-4 text-emerald-600" />
                   <span>Profile</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push("/my-listings")}>
-                  <Plus className="mr-2 h-4 w-4" />
+                <DropdownMenuItem 
+                  onClick={() => router.push("/my-listings")}
+                  className="cursor-pointer rounded-md hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 transition-all duration-200"
+                >
+                  <Plus className="mr-3 h-4 w-4 text-blue-600" />
                   <span>My Listings</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push("/purchases")}>
-                  <ShoppingCart className="mr-2 h-4 w-4" />
+                <DropdownMenuItem 
+                  onClick={() => router.push("/purchases")}
+                  className="cursor-pointer rounded-md hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 transition-all duration-200"
+                >
+                  <ShoppingCart className="mr-3 h-4 w-4 text-purple-600" />
                   <span>Purchase History</span>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" />
+                <DropdownMenuSeparator className="my-2" />
+                <DropdownMenuItem 
+                  onClick={handleLogout}
+                  className="cursor-pointer rounded-md hover:bg-gradient-to-r hover:from-red-50 hover:to-orange-50 transition-all duration-200 text-red-600 focus:text-red-700"
+                >
+                  <LogOut className="mr-3 h-4 w-4" />
                   <span>Log out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

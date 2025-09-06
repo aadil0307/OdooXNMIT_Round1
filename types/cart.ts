@@ -21,4 +21,10 @@ export interface Purchase {
   status: "pending" | "completed" | "cancelled"
   createdAt: Date
   completedAt?: Date
+  paymentDetails?: {
+    paymentMethod: string
+    paymentId: string
+    orderId: string
+    signature: string
+  }
 }

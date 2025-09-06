@@ -33,13 +33,21 @@ export interface ImpactSummary {
  */
 export async function getDashboardStats(userId: string): Promise<DashboardStats> {
   try {
-    // Get user's products (listings)
+    // Get user's products (listings) - using simple query
     const userProducts = await getUserProducts(userId)
     const activeListings = userProducts.filter(product => product.status === 'active')
     const soldProducts = userProducts.filter(product => product.status === 'sold')
 
-    // Get user's purchases
-    const userPurchases = await getUserPurchases(userId)
+    // Get user's purchases - using simple query without complex orderBy
+    const purchasesQuery = query(
+      collection(db, "purchases"), 
+      where("buyerId", "==", userId)
+    )
+    const purchasesSnapshot = await getDocs(purchasesQuery)
+    const userPurchases = purchasesSnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    })) as Purchase[]
 
     // Calculate total earnings from sales
     const totalEarnings = soldProducts.reduce((sum, product) => sum + product.price, 0)
@@ -76,7 +84,7 @@ export async function getRecentActivity(userId: string, limitCount: number = 5):
   try {
     const activities: RecentActivity[] = []
 
-    // Get recent listings
+    // Get recent listings using simple query
     const userProducts = await getUserProducts(userId)
     const recentListings = userProducts
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -91,8 +99,17 @@ export async function getRecentActivity(userId: string, limitCount: number = 5):
 
     activities.push(...recentListings)
 
-    // Get recent purchases
-    const userPurchases = await getUserPurchases(userId)
+    // Get recent purchases using simple query
+    const purchasesQuery = query(
+      collection(db, "purchases"), 
+      where("buyerId", "==", userId)
+    )
+    const purchasesSnapshot = await getDocs(purchasesQuery)
+    const userPurchases = purchasesSnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    })) as Purchase[]
+    
     const recentPurchases = userPurchases
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 3)
@@ -123,7 +140,17 @@ export async function getRecentActivity(userId: string, limitCount: number = 5):
 export async function getImpactSummary(userId: string): Promise<ImpactSummary> {
   try {
     const userProducts = await getUserProducts(userId)
-    const userPurchases = await getUserPurchases(userId)
+    
+    // Get purchases using simple query
+    const purchasesQuery = query(
+      collection(db, "purchases"), 
+      where("buyerId", "==", userId)
+    )
+    const purchasesSnapshot = await getDocs(purchasesQuery)
+    const userPurchases = purchasesSnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    })) as Purchase[]
 
     // Calculate items given new life (sold items + purchased items)
     const soldItems = userProducts.filter(product => product.status === 'sold').length

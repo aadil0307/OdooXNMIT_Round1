@@ -42,7 +42,17 @@ export function ProductForm({ product, isEditing = false }: ProductFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!userProfile) return
+    if (!userProfile) {
+      console.error("No user profile found")
+      toast({
+        title: "Authentication Error",
+        description: "Please log in to create a product.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    console.log("Form submission started with:", { formData, userProfile })
 
     // Validate that an image is uploaded
     if (!formData.imageUrl) {
@@ -58,12 +68,14 @@ export function ProductForm({ product, isEditing = false }: ProductFormProps) {
 
     try {
       if (isEditing && product) {
+        console.log("Updating product:", product.id)
         await updateProduct(product.id, formData)
         toast({
           title: "Product updated",
           description: "Your product listing has been successfully updated.",
         })
       } else {
+        console.log("Creating new product...")
         await createProduct(formData, userProfile.uid, userProfile.username)
         toast({
           title: "Product listed",
@@ -72,9 +84,10 @@ export function ProductForm({ product, isEditing = false }: ProductFormProps) {
       }
       router.push("/my-listings")
     } catch (error) {
+      console.error("Error in handleSubmit:", error)
       toast({
         title: "Error",
-        description: "Failed to save product. Please try again.",
+        description: `Failed to save product: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive",
       })
     } finally {
@@ -86,8 +99,64 @@ export function ProductForm({ product, isEditing = false }: ProductFormProps) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
       reader.readAsDataURL(file)
-      reader.onload = () => resolve(reader.result as string)
+      reader.onload = () => {
+        const result = reader.result as string
+        // Check if the base64 string is too large for Firestore (1MB limit)
+        if (result.length > 900000) { // Leave some buffer below 1MB
+          reject(new Error('Image too large after conversion'))
+        } else {
+          resolve(result)
+        }
+      }
       reader.onerror = error => reject(error)
+    })
+  }
+
+  const resizeImage = (file: File, maxWidth: number = 800, maxHeight: number = 600, quality: number = 0.8): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      const img = new Image()
+      
+      img.onload = () => {
+        // Calculate new dimensions
+        let { width, height } = img
+        
+        if (width > height) {
+          if (width > maxWidth) {
+            height = (height * maxWidth) / width
+            width = maxWidth
+          }
+        } else {
+          if (height > maxHeight) {
+            width = (width * maxHeight) / height
+            height = maxHeight
+          }
+        }
+        
+        canvas.width = width
+        canvas.height = height
+        
+        // Draw and compress
+        ctx?.drawImage(img, 0, 0, width, height)
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality)
+        
+        // Check size again
+        if (compressedDataUrl.length > 900000) {
+          // Try with lower quality
+          const lowerQualityDataUrl = canvas.toDataURL('image/jpeg', 0.5)
+          if (lowerQualityDataUrl.length > 900000) {
+            reject(new Error('Image still too large even after compression'))
+          } else {
+            resolve(lowerQualityDataUrl)
+          }
+        } else {
+          resolve(compressedDataUrl)
+        }
+      }
+      
+      img.onerror = () => reject(new Error('Failed to load image'))
+      img.src = URL.createObjectURL(file)
     })
   }
 
@@ -104,11 +173,11 @@ export function ProductForm({ product, isEditing = false }: ProductFormProps) {
         return
       }
 
-      // Validate file size (2MB limit for base64 to avoid Firestore limits)
-      if (file.size > 2 * 1024 * 1024) {
+      // Validate file size (10MB limit before compression)
+      if (file.size > 10 * 1024 * 1024) {
         toast({
           title: "File too large",
-          description: "Please select an image smaller than 2MB.",
+          description: "Please select an image smaller than 10MB.",
           variant: "destructive",
         })
         return
@@ -116,14 +185,19 @@ export function ProductForm({ product, isEditing = false }: ProductFormProps) {
 
       setImageUploading(true)
       try {
-        const base64String = await convertToBase64(file)
+        const base64String = await resizeImage(file)
         setSelectedImage(file)
         setImagePreview(base64String)
         setFormData(prev => ({ ...prev, imageUrl: base64String }))
+        toast({
+          title: "Success",
+          description: "Image uploaded and compressed successfully",
+        })
       } catch (error) {
+        console.error('Error processing image:', error)
         toast({
           title: "Error processing image",
-          description: "Failed to process the selected image.",
+          description: error instanceof Error ? error.message : "Failed to process the selected image.",
           variant: "destructive",
         })
       } finally {

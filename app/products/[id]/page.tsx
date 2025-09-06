@@ -14,13 +14,17 @@ import { getProduct } from "@/lib/products"
 import type { Product } from "@/types/product"
 import { useToast } from "@/hooks/use-toast"
 import { formatCurrencyCompact } from "@/lib/currency"
-import { ArrowLeft, Heart, MessageCircle, MapPin, Calendar, ShoppingCart } from "lucide-react"
+import { useRazorpay } from "@/hooks/use-razorpay"
+import { createPurchase } from "@/lib/cart"
+import type { CartItem } from "@/types/cart"
+import { ArrowLeft, Heart, MessageCircle, MapPin, Calendar, ShoppingCart, CreditCard } from "lucide-react"
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
   const { user, loading } = useAuth()
   const { addItem } = useCart()
   const { addToFavorites, removeFromFavorites, isInFavorites, loading: favoritesLoading } = useFavorites()
+  const { initiatePayment, loading: paymentLoading } = useRazorpay()
   const router = useRouter()
   const { toast } = useToast()
   const [product, setProduct] = useState<Product | null>(null)
@@ -100,6 +104,65 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     } finally {
       setAddingToCart(false)
     }
+  }
+
+  const handleBuyNow = async () => {
+    if (!product || !user) return
+
+    // Create a cart item for this product
+    const cartItem: CartItem = {
+      id: `temp_${product.id}`,
+      productId: product.id,
+      product: {
+        id: product.id,
+        title: product.title,
+        price: product.price,
+        imageUrl: product.imageUrl,
+        sellerId: product.sellerId,
+        sellerName: product.sellerName,
+      },
+      quantity: 1,
+      addedAt: new Date(),
+    }
+
+    // Initiate Razorpay payment
+    await initiatePayment(
+      {
+        amount: product.price,
+        productName: product.title,
+        productId: product.id,
+        sellerId: product.sellerId,
+      },
+      async (response) => {
+        // Payment successful - create purchase record
+        try {
+          const purchaseId = await createPurchase(user.uid, [cartItem], {
+            paymentMethod: 'razorpay',
+            paymentId: response.razorpay_payment_id,
+            orderId: response.razorpay_order_id,
+            signature: response.razorpay_signature,
+          })
+
+          toast({
+            title: "Purchase successful!",
+            description: "You have successfully purchased this item.",
+          })
+
+          router.push("/purchases")
+        } catch (error) {
+          console.error("Error creating purchase record:", error)
+          toast({
+            title: "Error",
+            description: "Payment successful but failed to save order. Please contact support.",
+            variant: "destructive",
+          })
+        }
+      },
+      (error) => {
+        console.error("Payment failed:", error)
+        // Error handling is done in the hook
+      }
+    )
   }
 
     const handleContactSeller = () => {
@@ -244,7 +307,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             <div className="space-y-3">
               {!isOwnProduct ? (
                 <>
-                  <Button onClick={handleAddToCart} disabled={addingToCart} className="w-full" size="lg">
+                  <Button onClick={handleBuyNow} disabled={paymentLoading} className="w-full" size="lg">
+                    <CreditCard className="h-5 w-5 mr-2" />
+                    {paymentLoading ? "Processing..." : "Buy Now"}
+                  </Button>
+                  <Button onClick={handleAddToCart} disabled={addingToCart} variant="outline" className="w-full" size="lg">
                     <ShoppingCart className="h-5 w-5 mr-2" />
                     {addingToCart ? "Adding..." : "Add to Cart"}
                   </Button>

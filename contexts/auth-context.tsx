@@ -46,13 +46,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      console.log("Auth state changed:", user ? user.uid : "No user")
       setUser(user)
 
       if (user) {
-        // Fetch user profile from Firestore
-        const userDoc = await getDoc(doc(db, "users", user.uid))
-        if (userDoc.exists()) {
-          setUserProfile(userDoc.data() as UserProfile)
+        try {
+          // Fetch user profile from Firestore
+          console.log("Fetching user profile for:", user.uid)
+          const userDoc = await getDoc(doc(db, "users", user.uid))
+          if (userDoc.exists()) {
+            const profile = userDoc.data() as UserProfile
+            console.log("User profile loaded:", profile)
+            setUserProfile(profile)
+          } else {
+            console.log("User profile not found, creating basic profile")
+            // Create a basic profile if it doesn't exist
+            const basicProfile: UserProfile = {
+              uid: user.uid,
+              email: user.email!,
+              username: user.displayName || user.email!.split('@')[0],
+              createdAt: new Date(),
+            }
+            await setDoc(doc(db, "users", user.uid), basicProfile)
+            setUserProfile(basicProfile)
+          }
+        } catch (error) {
+          console.error("Error fetching user profile:", error)
+          // Create fallback profile
+          const fallbackProfile: UserProfile = {
+            uid: user.uid,
+            email: user.email!,
+            username: user.displayName || user.email!.split('@')[0],
+            createdAt: new Date(),
+          }
+          setUserProfile(fallbackProfile)
         }
       } else {
         setUserProfile(null)

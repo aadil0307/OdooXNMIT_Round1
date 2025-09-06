@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator"
 import { createPurchase } from "@/lib/cart"
 import { useToast } from "@/hooks/use-toast"
 import { formatCurrency } from "@/lib/currency"
+import { useRazorpay } from "@/hooks/use-razorpay"
 import { ShoppingCart, CreditCard, ArrowRight } from "lucide-react"
 
 export default function CartPage() {
@@ -19,6 +20,7 @@ export default function CartPage() {
   const { cartItems, cartTotal, cartCount, refreshCart } = useCart()
   const router = useRouter()
   const { toast } = useToast()
+  const { initiatePayment, loading: paymentLoading } = useRazorpay()
   const [checkoutLoading, setCheckoutLoading] = useState(false)
 
   useEffect(() => {
@@ -30,27 +32,52 @@ export default function CartPage() {
   const handleCheckout = async () => {
     if (!user || cartItems.length === 0) return
 
-    setCheckoutLoading(true)
-    try {
-      const purchaseId = await createPurchase(user.uid, cartItems)
-      await refreshCart()
+    // Create a summary of all cart items for payment
+    const productNames = cartItems.map(item => item.product.title).join(', ')
+    const totalAmount = cartTotal
 
-      toast({
-        title: "Purchase successful!",
-        description: "Your order has been placed successfully.",
-      })
+    // Initiate Razorpay payment
+    await initiatePayment(
+      {
+        amount: totalAmount,
+        productName: `Cart Items: ${productNames}`,
+        productId: `cart_${Date.now()}`,
+        sellerId: 'multiple', // Multiple sellers in cart
+      },
+      async (response) => {
+        // Payment successful - create purchase records
+        setCheckoutLoading(true)
+        try {
+          const purchaseId = await createPurchase(user.uid, cartItems, {
+            paymentMethod: 'razorpay',
+            paymentId: response.razorpay_payment_id,
+            orderId: response.razorpay_order_id,
+            signature: response.razorpay_signature,
+          })
+          await refreshCart()
 
-      router.push("/purchases")
-    } catch (error) {
-      console.error("Error during checkout:", error)
-      toast({
-        title: "Checkout failed",
-        description: "There was an error processing your order. Please try again.",
-        variant: "destructive",
-      })
-    } finally {
-      setCheckoutLoading(false)
-    }
+          toast({
+            title: "Purchase successful!",
+            description: "Your order has been placed successfully.",
+          })
+
+          router.push("/purchases")
+        } catch (error) {
+          console.error("Error creating purchase record:", error)
+          toast({
+            title: "Error",
+            description: "Payment successful but failed to save order. Please contact support.",
+            variant: "destructive",
+          })
+        } finally {
+          setCheckoutLoading(false)
+        }
+      },
+      (error) => {
+        console.error("Payment failed:", error)
+        // Error handling is done in the hook
+      }
+    )
   }
 
   if (loading) {
@@ -64,30 +91,39 @@ export default function CartPage() {
   if (!user) return null
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50/50 via-white to-emerald-50/50">
       <Navbar />
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Shopping Cart</h1>
-          <p className="text-muted-foreground">
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent mb-3">
+            Shopping Cart
+          </h1>
+          <p className="text-gray-600 text-lg">
             {cartCount > 0 ? `${cartCount} item${cartCount !== 1 ? "s" : ""} in your cart` : "Your cart is empty"}
           </p>
         </div>
 
         {cartItems.length === 0 ? (
-          <div className="text-center py-12">
-            <ShoppingCart className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-xl font-semibold mb-2">Your cart is empty</h3>
-            <p className="text-muted-foreground mb-6">Discover sustainable finds from our community</p>
-            <Button onClick={() => router.push("/products")}>
-              <ArrowRight className="h-4 w-4 mr-2" />
+          <div className="text-center py-16">
+            <div className="bg-gradient-to-r from-blue-100 to-emerald-100 rounded-full w-32 h-32 flex items-center justify-center mx-auto mb-6">
+              <ShoppingCart className="h-16 w-16 text-blue-600" />
+            </div>
+            <h3 className="text-2xl font-bold text-gray-900 mb-4">Your cart is empty</h3>
+            <p className="text-gray-600 mb-8 max-w-md mx-auto">
+              Discover amazing sustainable products from our community marketplace
+            </p>
+            <Button 
+              onClick={() => router.push("/products")}
+              className="bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+            >
+              <ArrowRight className="h-5 w-5 mr-2" />
               Start Shopping
             </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-4">
+            <div className="lg:col-span-2 space-y-6">
               {cartItems.map((item) => (
                 <CartItemComponent key={item.id} item={item} />
               ))}
@@ -95,37 +131,61 @@ export default function CartPage() {
 
             {/* Order Summary */}
             <div className="lg:col-span-1">
-              <Card className="sticky top-4">
-                <CardHeader>
-                  <CardTitle>Order Summary</CardTitle>
-                  <CardDescription>{cartCount} items in your cart</CardDescription>
+              <Card className="sticky top-6 border-0 shadow-xl bg-gradient-to-b from-white to-gray-50/50">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-xl font-bold text-gray-900">Order Summary</CardTitle>
+                  <CardDescription className="text-gray-600">
+                    {cartCount} items in your cart
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
+                <CardContent className="space-y-6">
+                  <div className="space-y-3">
                     {cartItems.map((item) => (
-                      <div key={item.id} className="flex justify-between text-sm">
-                        <span className="line-clamp-1">
+                      <div key={item.id} className="flex justify-between text-sm py-2 border-b border-gray-100 last:border-0">
+                        <span className="line-clamp-1 text-gray-700 font-medium">
                           {item.product.title} × {item.quantity}
                         </span>
-                        <span>{formatCurrency(item.product.price * item.quantity)}</span>
+                        <span className="text-gray-900 font-semibold">
+                          {formatCurrency(item.product.price * item.quantity)}
+                        </span>
                       </div>
                     ))}
                   </div>
 
-                  <Separator />
+                  <Separator className="my-4" />
 
-                  <div className="flex justify-between font-semibold text-lg">
-                    <span>Total</span>
-                    <span>{formatCurrency(cartTotal)}</span>
+                  <div className="bg-gradient-to-r from-blue-50 to-emerald-50 rounded-lg p-4 mb-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-lg font-semibold text-gray-900">Total</span>
+                      <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent">
+                        {formatCurrency(cartTotal)}
+                      </span>
+                    </div>
                   </div>
 
-                  <Button onClick={handleCheckout} disabled={checkoutLoading} className="w-full" size="lg">
+                  <Button 
+                    onClick={handleCheckout} 
+                    disabled={checkoutLoading || paymentLoading} 
+                    className="w-full bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white py-4 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02]" 
+                    size="lg"
+                  >
                     <CreditCard className="h-5 w-5 mr-2" />
-                    {checkoutLoading ? "Processing..." : "Proceed to Checkout"}
+                    {(checkoutLoading || paymentLoading) ? (
+                      <div className="flex items-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                        Processing...
+                      </div>
+                    ) : (
+                      "Secure Payment via Razorpay"
+                    )}
                   </Button>
+                  
+                  <div className="text-center text-xs text-gray-500 mt-3">
+                    🔒 Your payment information is secure and encrypted
+                  </div>
 
                   <p className="text-xs text-muted-foreground text-center">
-                    By proceeding, you agree to our terms and conditions
+                    Secure payment powered by Razorpay. By proceeding, you agree to our terms and conditions
                   </p>
                 </CardContent>
               </Card>

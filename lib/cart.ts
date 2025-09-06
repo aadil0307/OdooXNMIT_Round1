@@ -69,13 +69,17 @@ export async function updateCartItemQuantity(userId: string, productId: string, 
 }
 
 export async function getCartItems(userId: string): Promise<CartItem[]> {
-  const q = query(collection(db, CART_COLLECTION), where("userId", "==", userId), orderBy("addedAt", "desc"))
+  // Use simple query to avoid index requirements
+  const q = query(collection(db, CART_COLLECTION), where("userId", "==", userId))
 
   const querySnapshot = await getDocs(q)
-  return querySnapshot.docs.map((doc) => ({
+  const items = querySnapshot.docs.map((doc) => ({
     id: doc.id,
     ...doc.data(),
   })) as CartItem[]
+  
+  // Sort in memory instead of in Firestore
+  return items.sort((a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime())
 }
 
 export async function clearCart(userId: string): Promise<void> {
@@ -87,16 +91,26 @@ export async function clearCart(userId: string): Promise<void> {
   })
 }
 
-export async function createPurchase(userId: string, cartItems: CartItem[]): Promise<string> {
+export async function createPurchase(
+  userId: string, 
+  cartItems: CartItem[], 
+  paymentDetails?: {
+    paymentMethod: string
+    paymentId: string
+    orderId: string
+    signature: string
+  }
+): Promise<string> {
   const totalAmount = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
 
   const purchase: Omit<Purchase, "id"> = {
     buyerId: userId,
     items: cartItems,
     totalAmount,
-    status: "completed", // In a real app, this would start as "pending"
+    status: paymentDetails ? "completed" : "pending", // Complete if payment details provided
     createdAt: new Date(),
-    completedAt: new Date(),
+    completedAt: paymentDetails ? new Date() : undefined,
+    paymentDetails, // Store payment information
   }
 
   const docRef = await addDoc(collection(db, PURCHASES_COLLECTION), purchase)
@@ -119,11 +133,15 @@ export async function createPurchase(userId: string, cartItems: CartItem[]): Pro
 }
 
 export async function getUserPurchases(userId: string): Promise<Purchase[]> {
-  const q = query(collection(db, PURCHASES_COLLECTION), where("buyerId", "==", userId), orderBy("createdAt", "desc"))
+  // Use simple query to avoid index requirements
+  const q = query(collection(db, PURCHASES_COLLECTION), where("buyerId", "==", userId))
 
   const querySnapshot = await getDocs(q)
-  return querySnapshot.docs.map((doc) => ({
+  const purchases = querySnapshot.docs.map((doc) => ({
     id: doc.id,
     ...doc.data(),
   })) as Purchase[]
+  
+  // Sort in memory instead of in Firestore
+  return purchases.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 }
